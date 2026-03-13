@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Code Analyzer</title>
+  <!-- Dark Bootstrap Theme (Darkly) -->
+  <link href="https://cdn.jsdelivr.net/npm/bootswatch@5/dist/darkly/bootstrap.min.css" rel="stylesheet">
+  <!-- jsTree CSS -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/jstree/3.3.12/themes/default/style.min.css" />
+  <style>
+    body { background: #121212; color: #e0e0e0; }
+    .navbar-brand { font-weight: bold; }
+    .card { background: #1e1e1e; border: none; border-radius: .75rem; box-shadow: 0 4px 6px rgba(0,0,0,0.5); }
+    .tab-content { padding: 1rem; background: #1e1e1e; border-radius: .5rem; }
+    #editor { width: 100%; height: 300px; font-family: monospace; background: #2e2e2e; color: #e0e0e0; border: 1px solid #444; border-radius: .5rem; padding: .5rem; }
+    pre { background: #2e2e2e; color: #e0e0e0; border: 1px solid #444; border-radius: .5rem; padding: .75rem; overflow-x: auto; }
+  </style>
+</head>
+<body>
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+  <div class="container-fluid">
+    <a class="navbar-brand" href="#">Code Analyzer</a>
+  </div>
+</nav>
+
+<div class="container my-4">
+  <div class="card p-4">
+    <form id="codeForm">
+      <div class="mb-3">
+        <label for="editor" class="form-label">Enter C-like Code:</label>
+        <textarea id="editor" name="code" placeholder="Type your code here..."></textarea>
+      </div>
+      <button type="submit" class="btn btn-success">Analyze</button>
+    </form>
+
+    <ul class="nav nav-tabs mt-4" id="resultTabs" role="tablist">
+      <li class="nav-item" role="presentation">
+        <button class="nav-link active" id="ast-tree-tab" data-bs-toggle="tab" data-bs-target="#ast-tree" type="button" role="tab">AST Tree</button>
+      </li>
+      <li class="nav-item" role="presentation">
+        <button class="nav-link" id="result-tab" data-bs-toggle="tab" data-bs-target="#result" type="button" role="tab">Result</button>
+      </li>
+      <li class="nav-item" role="presentation">
+        <button class="nav-link" id="ir-tab" data-bs-toggle="tab" data-bs-target="#ir" type="button" role="tab">IR</button>
+      </li>
+    </ul>
+
+    <div class="tab-content mt-2" id="resultTabsContent">
+      <div class="tab-pane fade show active" id="ast-tree" role="tabpanel">
+        <div id="jstree_demo_div"></div>
+      </div>
+      <div class="tab-pane fade" id="ast-json" role="tabpanel">
+        <pre id="astJson"></pre>
+      </div>
+      <div class="tab-pane fade" id="result" role="tabpanel">
+        <pre id="finalResult">No result yet.</pre>
+      </div>
+      <div class="tab-pane fade" id="ir" role="tabpanel">
+        <pre id="irCode"></pre>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Scripts -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jstree/3.3.12/jstree.min.js"></script>
+<script>
+  $(function() {
+    $('#codeForm').on('submit', function(e) {
+      e.preventDefault();
+      $.post('/analyze', $(this).serialize(), function(data) {
+        // AST Tree view
+        $('#jstree_demo_div').jstree('destroy');
+        $('#jstree_demo_div').jstree({ core: { themes: { variant: 'dark', dots: false, icons: true }, data: [data.ast] } });
+        // AST JSON view
+        $('#astJson').text(JSON.stringify(data.ast, null, 2));
+        // IR view
+        $('#irCode').text(data.ir.join('\n'));
+        // Final result view
+        $('#finalResult').text(data.result || 'No result generated.');
+      }).fail(function(err) {
+        alert(err.responseJSON.error);
+      });
+    });
+  });
+</script>
+</body>
+</html>
